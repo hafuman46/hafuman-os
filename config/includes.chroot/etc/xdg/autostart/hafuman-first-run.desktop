@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=HAFUMAN First Run Setup
+Exec=/usr/local/bin/hafuman-first-run.sh
+OnlyShowIn=KDE;
+X-KDE-AutostartScript=true
