@@ -1,0 +1,40 @@
+name: Build HAFUMAN OS ISO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Depo dosyalarini cek
+        uses: actions/checkout@v4
+
+      - name: Disk alani ac (bulut sunucuda yer ac)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          df -h
+
+      - name: HAFUMAN OS ISO derle
+        run: |
+          chmod +x build.sh
+          sudo ./build.sh
+
+      - name: ISO dosyasini yuklemeye hazirla (2 GB siniri icin gerekirse bol)
+        run: |
+          mkdir -p dist
+          SIZE_MB=$(du -m hafuman-os-1.0-amd64.iso | cut -f1)
+          if [ "$SIZE_MB" -gt 1800 ]; then
+            split -b 1500M -d hafuman-os-1.0-amd64.iso dist/hafuman-os-1.0-amd64.iso.part_
+            echo "Birlestirme komutu (Windows CMD): copy /b hafuman-os-1.0-amd64.iso.part_* hafuman-os-1.0-amd64.iso" > dist/NASIL_BIRLESTIRILIR.txt
+            echo "Birlestirme komutu (Linux/Mac): cat hafuman-os-1.0-amd64.iso.part_* > hafuman-os-1.0-amd64.iso" >> dist/NASIL_BIRLESTIRILIR.txt
+          else
+            mv hafuman-os-1.0-amd64.iso dist/
+          fi
+
+      - name: Olusan ISO dosyasini indirilebilir yap
+        uses: actions/upload-artifact@v4
+        with:
+          name: hafuman-os-1.0-amd64-iso
+          path: dist/
+          retention-days: 14
