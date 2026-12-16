@@ -10,24 +10,29 @@ jobs:
       - name: Depo dosyalarini cek
         uses: actions/checkout@v4
 
-      - name: Disk alani ac (bulut sunucuda yer ac)
+      - name: Disk alani ac
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
           df -h
 
-      - name: HAFUMAN OS ISO derle
+      - name: HAFUMAN OS ISO derle (Debian Bookworm konteyner)
         run: |
-          chmod +x build.sh
-          sudo ./build.sh
+          docker run --rm --privileged -v "$PWD:/work" -w /work debian:bookworm bash -c '
+            set -euo pipefail
+            sed -i "s/^fastfetch$/neofetch/" config/package-lists/hafuman.list.chroot || true
+            apt-get update
+            apt-get install -y live-build debootstrap xorriso squashfs-tools isolinux syslinux-efi grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+            chmod +x build.sh
+            ./build.sh
+          '
 
-      - name: ISO dosyasini yuklemeye hazirla (2 GB siniri icin gerekirse bol)
+      - name: ISO dosyasini yuklemeye hazirla
         run: |
           mkdir -p dist
           SIZE_MB=$(du -m hafuman-os-1.0-amd64.iso | cut -f1)
           if [ "$SIZE_MB" -gt 1800 ]; then
             split -b 1500M -d hafuman-os-1.0-amd64.iso dist/hafuman-os-1.0-amd64.iso.part_
             echo "Birlestirme komutu (Windows CMD): copy /b hafuman-os-1.0-amd64.iso.part_* hafuman-os-1.0-amd64.iso" > dist/NASIL_BIRLESTIRILIR.txt
-            echo "Birlestirme komutu (Linux/Mac): cat hafuman-os-1.0-amd64.iso.part_* > hafuman-os-1.0-amd64.iso" >> dist/NASIL_BIRLESTIRILIR.txt
           else
             mv hafuman-os-1.0-amd64.iso dist/
           fi
