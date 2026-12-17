@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODE_FILE="/var/run/hafuman-mode"
+
+show_status() {
+    local cur="normal"
+    [ -f "$MODE_FILE" ] && cur="$(cat "$MODE_FILE")"
+    local gov="bilinmiyor"
+    [ -f /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor ] && gov="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"
+    local swap="$(sysctl -n vm.swappiness 2>/dev/null || echo '?')"
+    local mem="$(free -h | awk '/^Mem:/ {print $3 " / " $2}')"
+    echo "HAFUMAN Mode : $cur"
+    echo "CPU Governor : $gov"
+    echo "Swappiness   : $swap"
+    echo "RAM Kullanimi: $mem"
+}
+
+if [ "${1:-status}" = "status" ]; then
+    show_status
+    exit 0
+fi
+
+if [ "$EUID" -ne 0 ]; then
+    echo "Kullanim: sudo hmode {normal|game|server}  |  hmode status"
+    exit 1
+fi
+
+set_gov() {
+    local target="$1"
+    for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        [ -w "$f" ] && echo "$target" > "$f" || true
+    done
+}
+
+case "$1" in
+    normal)
+        set_gov schedutil
+        sysctl -w vm.swappiness=60 >/dev/null 2>&1 || true
+        if [ -n "${SUDO_USER:-}" ]; then
+            su - "$SUDO_USER" -c 'DISPLAY=:0 qdbus org.kde.KWin /Compositor resume >/dev/null 2>&1 || true' || true
+        fi
+        echo "normal" > "$MODE_FILE"
+        echo "[HAFUMAN] NORMAL moda gecildi (dengeli CPU + cam/blur efektleri acik)."
+        ;;
+    game)
+        set_gov performance
+        [ -w /sys/devices/system/cpu/cpufreq/boost ] && echo 1 > /sys/devices/system/cpu/cpufreq/boost || true
+        [ -w /sys/devices/system/cpu/intel_pstate/no_turbo ] && echo 0 > /sys/devices/system/cpu/intel_pstate/no_turbo || true
+        sysctl -w vm.swappiness=10 >/dev/null 2>&1 || true
+        # GPU max power hint (if supported)
+        for card in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+            [ -w "$card" ] && echo high > "$card" || true
+        done
+        if command -v nvidia-smi >/dev/null 2>&1; then
+            nvidia-smi -pm 1 >/dev/null 2>&1 || true
+        fi
+        # Pause KWin compositing for lowest latency
+        if [ -n "${SUDO_USER:-}" ]; then
+            su - "$SUDO_USER" -c 'DISPLAY=:0 qdbus org.kde.KWin /Compositor suspend >/dev/null 2>&1 || true' || true
+        fi
+        echo "game" > "$MODE_FILE"
+        echo "[HAFUMAN] GAME moda gecildi (CPU performance + turbo + dusuk gecikme)."
+        ;;
+    server)
+        set_gov powersave
+        sysctl -w vm.swappiness=10 >/dev/null 2>&1 || true
+        for card in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+            [ -w "$card" ] && echo low > "$card" || true
+        done
+        sync && echo 3 > /proc/sys/vm/drop_caches || true
+        if [ "${2:-}" = "--headless" ]; then
+            systemctl stop sddm || true
+            echo "[HAFUMAN] SERVER (headless) moda gecildi (masaüstü kapatildi, maksimum bos RAM)."
+        else
+            echo "[HAFUMAN] SERVER moda gecildi (powersave CPU + bellek temizlendi)."
+            echo "          Masastunu de kapatmak icin: sudo hmode server --headless"
+        fi
+        echo "server" > "$MODE_FILE"
+        ;;
+    *)
+        echo "Kullanim: sudo hmode {normal|game|server [--headless]}  |  hmode status"
+        exit 1
+        ;;
+esac

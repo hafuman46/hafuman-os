@@ -1,0 +1,54 @@
+#!/bin/bash
+set -e
+
+echo "[HAFUMAN OS] Colloid ikon temasi kuruluyor..."
+TMP_ICON="/tmp/colloid-icons"
+if git clone --depth 1 https://github.com/vinceliuice/Colloid-icon-theme.git "$TMP_ICON"; then
+    "$TMP_ICON/install.sh" -d /usr/share/icons -t default -s all || true
+    rm -rf "$TMP_ICON"
+fi
+
+echo "[HAFUMAN OS] HAFUMAN SVG/PNG logosu tum ikon temalarina isleniyor..."
+for theme_dir in /usr/share/icons/Colloid* /usr/share/icons/Papirus* /usr/share/icons/breeze*; do
+    if [ -d "$theme_dir" ]; then
+        for sub in "places/scalable" "apps/scalable" "scalable/places" "scalable/apps" "actions/scalable"; do
+            if [ -d "$theme_dir/$sub" ]; then
+                for n in start-here-kde.svg start-here-kde-symbolic.svg start-here.svg distributor-logo.svg; do
+                    cp -f /usr/share/pixmaps/hafuman-logo.svg "$theme_dir/$sub/$n" || true
+                done
+            fi
+        done
+        for sz in 16 22 24 32 48 64 128 256; do
+            for sub in "places/${sz}" "${sz}x${sz}/places" "apps/${sz}" "${sz}x${sz}/apps"; do
+                if [ -d "$theme_dir/$sub" ] && [ -f "/usr/share/icons/hicolor/${sz}x${sz}/apps/hafuman-logo.png" ]; then
+                    cp -f "/usr/share/icons/hicolor/${sz}x${sz}/apps/hafuman-logo.png" "$theme_dir/$sub/start-here-kde.png" || true
+                    cp -f "/usr/share/icons/hicolor/${sz}x${sz}/apps/hafuman-logo.png" "$theme_dir/$sub/distributor-logo.png" || true
+                fi
+            done
+        done
+        gtk-update-icon-cache -f "$theme_dir" >/dev/null 2>&1 || true
+    fi
+done
+gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+
+# Rename Calamares Install Debian shortcut globally
+for dfile in /etc/skel/Desktop/install-debian.desktop /usr/share/applications/install-debian.desktop; do
+    if [ -f "$dfile" ]; then
+        sed -i 's/^Name=.*/Name=HAFUMAN OS Kur/' "$dfile" || true
+        sed -i 's/^Icon=.*/Icon=hafuman-logo/' "$dfile" || true
+    fi
+done
+
+# Brand default wallpaper & Plymouth
+ln -sf /usr/share/wallpapers/hafuman/contents/images/1920x1080.png /usr/share/images/desktop-base/default || true
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme spinner || true
+fi
+if [ -f /etc/default/grub ]; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="HAFUMAN OS"/' /etc/default/grub || true
+fi
+
+# Make sure hmode and first-run are executable
+chmod +x /usr/local/bin/hmode /usr/local/bin/hafuman-first-run.sh || true
+
+echo "[HAFUMAN OS] v3 tema ve logo kancasi tamamlandi."

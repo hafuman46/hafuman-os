@@ -1,0 +1,34 @@
+#!/bin/bash
+set -e
+
+echo "[HAFUMAN OS] Opera tarayici kuruluyor..."
+mkdir -p /etc/apt/keyrings
+curl -fsSL https://deb.opera.com/archive.key | gpg --dearmor -o /etc/apt/keyrings/opera.gpg
+echo "deb [signed-by=/etc/apt/keyrings/opera.gpg] https://deb.opera.com/opera-stable/ stable non-free" > /etc/apt/sources.list.d/opera-stable.list
+
+apt-get update
+echo "opera-stable opera-stable/add-deb-source boolean true" | debconf-set-selections
+DEBIAN_FRONTEND=noninteractive apt-get install -y opera-stable jq
+
+update-alternatives --set x-www-browser /usr/bin/opera || true
+update-alternatives --set gnome-www-browser /usr/bin/opera || true
+
+# Instagram / X / H.264 / AAC video destegi icin tam libffmpeg.so ekle
+echo "[HAFUMAN OS] Opera icin H.264/AAC libffmpeg.so indiriliyor..."
+OPERA_EXTRA="/usr/lib/x86_64-linux-gnu/opera/lib_extra"
+mkdir -p "$OPERA_EXTRA"
+TMP_FF="/tmp/opera_ffmpeg"
+mkdir -p "$TMP_FF"
+
+FF_URL=$(curl -fsSL "https://api.github.com/repos/nwjs-ffmpeg-prebuilt/nwjs-ffmpeg-prebuilt/releases/latest" | jq -r '.assets[] | select(.name | endswith("linux-x64.zip")) | .browser_download_url' | head -n 1 || true)
+if [ -n "$FF_URL" ]; then
+    if curl -fsSL -o "$TMP_FF/ffmpeg.zip" "$FF_URL"; then
+        unzip -o "$TMP_FF/ffmpeg.zip" -d "$TMP_FF" >/dev/null 2>&1 || true
+        if [ -f "$TMP_FF/libffmpeg.so" ]; then
+            cp -f "$TMP_FF/libffmpeg.so" "$OPERA_EXTRA/libffmpeg.so"
+            chmod 644 "$OPERA_EXTRA/libffmpeg.so"
+            echo "[HAFUMAN OS] libffmpeg.so basariyla kuruldu."
+        fi
+    fi
+fi
+rm -rf "$TMP_FF"
