@@ -28,6 +28,38 @@ jobs:
             ./build.sh
           '
 
+      - name: 2 GB siniri icin parcala
+        run: |
+          mkdir -p dist
+          split -b 1900M -d hafuman-os-1.0-amd64.iso dist/hafuman-os-1.0-amd64.iso.part_
+          echo "copy /b hafuman-os-1.0-amd64.iso.part_* hafuman-os-1.0-amd64.iso" > dist/NASIL_BIRLESTIRILIR.txt
+          ls -lh dist/
+
+      - name: GitHub Releases uzerinden hizli yayinla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3-build-${{ github.run_number }}
+          name: HAFUMAN OS v3 (Build #${{ github.run_number }})
+          body: "Birlestirme komutu (Windows CMD): copy /b hafuman-os-1.0-amd64.iso.part_* hafuman-os-1.0-amd64.iso"
+          files: dist/*
+      - name: Depo dosyalarini cek
+        uses: actions/checkout@v4
+
+      - name: Disk alani ac
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          df -h
+
+      - name: HAFUMAN OS v3 ISO derle (Debian Bookworm konteyner)
+        run: |
+          docker run --rm --privileged -v "$PWD:/work" -w /work debian:bookworm bash -c '
+            set -euo pipefail
+            apt-get update
+            apt-get install -y live-build debootstrap xorriso squashfs-tools isolinux syslinux-efi grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+            chmod +x build.sh config/hooks/live/*
+            ./build.sh
+          '
+
       - name: GitHub Releases uzerinden tek parca hizli yayinla
         uses: softprops/action-gh-release@v2
         with:
