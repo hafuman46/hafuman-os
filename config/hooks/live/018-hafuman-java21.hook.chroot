@@ -1,0 +1,10 @@
+#!/bin/bash
+set -e
+
+echo "[HAFUMAN OS] Java 21 LTS (Temurin) kuruluyor..."
+mkdir -p /etc/apt/keyrings
+curl -fsSL https://packages.adoptium.net/artifactory/api/gpg/key/public | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg
+echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb bookworm main" > /etc/apt/sources.list.d/adoptium.list
+
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y temurin-21-jdk

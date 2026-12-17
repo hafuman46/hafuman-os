@@ -1,0 +1,15 @@
+#!/bin/bash
+set -e
+
+echo "[HAFUMAN OS] Opera tarayici kuruluyor..."
+mkdir -p /etc/apt/keyrings
+curl -fsSL https://deb.opera.com/archive.key | gpg --dearmor -o /etc/apt/keyrings/opera.gpg
+echo "deb [signed-by=/etc/apt/keyrings/opera.gpg] https://deb.opera.com/opera-stable/ stable non-free" > /etc/apt/sources.list.d/opera-stable.list
+
+apt-get update
+echo "opera-stable opera-stable/add-deb-source boolean true" | debconf-set-selections
+DEBIAN_FRONTEND=noninteractive apt-get install -y opera-stable
+
+# Varsayilan tarayici olarak Opera ayarla
+update-alternatives --set x-www-browser /usr/bin/opera || true
+update-alternatives --set gnome-www-browser /usr/bin/opera || true

@@ -1,0 +1,50 @@
+# Temel Sistem ve Masaustu
+kde-plasma-desktop
+sddm
+sddm-theme-breeze
+qt5-style-kvantum
+qt5-style-kvantum-themes
+plasma-nm
+plasma-pa
+powerdevil
+bluedevil
+kde-spectacle
+dolphin
+konsole
+ark
+kate
+gwenview
+
+# Secure Boot ve Dual-Boot (GRUB os-prober)
+shim-signed
+grub-efi-amd64-signed
+grub-common
+mokutil
+os-prober
+
+# Ag, Ses ve Multimedya Kodekleri (Instagram/X/Video destegi)
+network-manager
+pipewire
+pipewire-pulse
+wireplumber
+ffmpeg
+libavcodec-extra
+gstreamer1.0-libav
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+
+# Kurulum Araci, AppImage destegi ve Gorsel Ekstralar
+calamares
+calamares-settings-debian
+plymouth
+plymouth-themes
+papirus-icon-theme
+fonts-inter
+fonts-jetbrains-mono
+libfuse2
+ca-certificates
+gnupg
+git
+curl
+unzip
+neofetch
